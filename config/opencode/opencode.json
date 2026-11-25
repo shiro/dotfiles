@@ -2,9 +2,20 @@
   "$schema": "https://opencode.ai/config.json",
   "model": "claude-agent/opus",
   "update": "disable",
+  "experimental": {
+    "subagent_depth": 3
+  },
+  "plugins": [
+    "opencode-snippets"
+  ],
   "agents": {
     "plan": {
       "model": "claude-agent/sonnet"
+    },
+    "general": {
+      "permissions": [
+        { "action": "subagent", "resource": "*", "effect": "allow" }
+      ]
     },
     "reasoner": {
       "description": "Deep reasoning, debugging, architecture, and tradeoff analysis",

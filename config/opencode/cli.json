@@ -4,7 +4,8 @@
     "name": "system"
   },
   "plugins": [
-    "opencode-claude-quota"
+    "opencode-claude-quota",
+    "opencode-snippets"
   ],
   "diffs": {
     "wrap": "word"
