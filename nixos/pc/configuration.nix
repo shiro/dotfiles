@@ -71,6 +71,8 @@ in
 
   networking.hostName = "shiro-main";
   networking.hostId = "37738740";
+  # Wake-on-LAN (magic packet) on the wired NIC; also needs ErP disabled in BIOS
+  networking.interfaces.enp7s0.wakeOnLan.enable = true;
   programs.figma-linux-next.enable = true;
 
   userPackages =

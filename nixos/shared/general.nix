@@ -144,6 +144,7 @@
       zathura # PDF browser
       tmux # multiplexer
       wget # download files from terminal
+      wakeonlan # send Wake-on-LAN magic packets
       diff-so-fancy # nicer git diffs
       nodejs_22 # node
       pnpm # node package manager
