@@ -136,6 +136,7 @@
       bottom # process viewer
       ripgrep # full text search
       yazi # file browser
+      file # MIME detection (used by yazi and xdg-open)
       fzf # TUI for selecting options
       cliphist # store and manipulate clipboard history
       rclone # copy files

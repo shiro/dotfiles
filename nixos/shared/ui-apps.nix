@@ -22,6 +22,13 @@ in
     };
   };
 
+  # Open MKV videos with mpv (mpv ships mpv.desktop)
+  xdg.mime.defaultApplications = {
+    "video/matroska" = "mpv.desktop";
+    "video/x-matroska" = "mpv.desktop";
+    "video/mkv" = "mpv.desktop";
+  };
+
   users.users.${username}.packages = with pkgs; [
     alacritty # terminal emulator
     kitty # terminal emulator
