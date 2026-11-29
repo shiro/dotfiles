@@ -2,7 +2,7 @@ use scripts::*;
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 use std::fs::{self};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use tap::Tap;
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -111,6 +111,87 @@ fn select_generation() -> Result<Generation> {
     Ok(select_generations()?.into_iter().next().unwrap())
 }
 
+/// Runs a command interactively (output goes to the terminal) inside `dir`.
+/// `PWD` is set explicitly since the NixOS configs resolve paths via `builtins.getEnv "PWD"`.
+fn run_interactive_in(dir: &Path, cmd: &str, args: &[&str]) -> Result<()> {
+    let ret = Exec::cmd(cmd)
+        .args(args)
+        .cwd(dir)
+        .env("PWD", dir)
+        .stdout(subprocess::Redirection::Merge)
+        .capture()?;
+    if !ret.exit_status.success() {
+        Err(anyhow!(
+            "process '{cmd} {}' exited a non-zero exit status",
+            args.join(" ")
+        ))?;
+    }
+    Ok(())
+}
+
+/// Resolves the system flake directory from `$NIXOS_SYSTEM_FLAKE`.
+fn system_flake_dir() -> Result<PathBuf> {
+    let dir = std::env::var("NIXOS_SYSTEM_FLAKE")
+        .ok()
+        .filter(|v| !v.is_empty())
+        .ok_or_else(|| anyhow!("$NIXOS_SYSTEM_FLAKE is not set"))?;
+    let dir = Path::new(&dir)
+        .canonicalize()
+        .map_err(|e| anyhow!("invalid $NIXOS_SYSTEM_FLAKE '{dir}': {e}"))?;
+    if !dir.join("flake.nix").is_file() {
+        Err(anyhow!(
+            "no 'flake.nix' found in $NIXOS_SYSTEM_FLAKE '{}'",
+            dir.display()
+        ))?;
+    }
+    Ok(dir)
+}
+
+/// Builds and switches to a new generation from the flake in `dir`.
+fn new_generation(dir: &Path, message: Option<&String>) -> Result<()> {
+    let tmp = "/tmp/nixos-label";
+    let msg = if let Some(msg) = message {
+        msg.clone()
+    } else {
+        run_cmd_interactive(&format!("vim {tmp}"))?;
+        let content = fs::read_to_string(tmp)?.trim().to_string();
+        if content.is_empty() {
+            Err(anyhow!("message is required"))?
+        }
+        content
+    };
+
+    let now = Utc::now().format("%Y.%m.%d-%H:%M");
+    // system.nixos.label only allows [a-zA-Z0-9:_.-]; map everything else to '_'.
+    let label: String = format!("{now} {msg}")
+        .chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || matches!(c, ':' | '_' | '.' | '-') {
+                c
+            } else {
+                '_'
+            }
+        })
+        .collect();
+    std::env::set_var("NIXOS_LABEL", label);
+
+    run_interactive_in(
+        dir,
+        "sudo",
+        &[
+            "-EH",
+            "nixos-rebuild",
+            "switch",
+            "--flake",
+            "path:.#default",
+            "--impure",
+        ],
+    )?;
+
+    let _ = fs::remove_file(tmp);
+    Ok(())
+}
+
 fn main() -> Result<()> {
     use clap::Command;
     let cmd = clap::command!()
@@ -123,6 +204,14 @@ fn main() -> Result<()> {
                     .required(false),
             ),
             // .arg(arg!(-l --list "lists test values").action(ArgAction::SetTrue)),
+        )
+        .subcommand(
+            Command::new("new-system")
+                .about("builds a new generation from the system flake ($NIXOS_SYSTEM_FLAKE)")
+                .arg(
+                    clap::arg!(-m --message <MESSAGE> "Sets the message for the new generation")
+                        .required(false),
+                ),
         )
         .subcommand(Command::new("test").about("select a generation and use it"))
         .subcommand(
@@ -154,6 +243,10 @@ fn main() -> Result<()> {
                 .arg(clap::arg!(-l --list "list dead derivations instead of deleting them")),
         )
         .subcommand(Command::new("update").about("update the flake to the latest version"))
+        .subcommand(
+            Command::new("update-system")
+                .about("update the system flake ($NIXOS_SYSTEM_FLAKE) to the latest version"),
+        )
         .subcommand(
             Command::new("lookup")
                 .about("lookup a file in PATH, follow symlinks and find nix store folder if applicable")
@@ -188,35 +281,13 @@ fn main() -> Result<()> {
             println!("{}\n{}", header, rows.join("\n"));
         }
         Some(("new", matches)) => {
-            let tmp = "/tmp/nixos-label";
-            let msg = if let Some(msg) = matches.get_one::<String>("message") {
-                msg.clone()
-            } else {
-                run_cmd_interactive(&format!("vim {tmp}"))?;
-                let content = fs::read_to_string(tmp)?.trim().to_string();
-                if content.is_empty() {
-                    Err(anyhow!("message is required"))?
-                }
-                content
-            };
-
-            let now = Utc::now().format("%Y.%m.%d-%H:%M");
-            // system.nixos.label only allows [a-zA-Z0-9:_.-]; map everything else to '_'.
-            let label: String = format!("{now} {msg}")
-                .chars()
-                .map(|c| {
-                    if c.is_ascii_alphanumeric() || matches!(c, ':' | '_' | '.' | '-') {
-                        c
-                    } else {
-                        '_'
-                    }
-                })
-                .collect();
-            std::env::set_var("NIXOS_LABEL", label);
-
-            run_cmd_interactive("sudo -EH nixos-rebuild switch --flake path:.#default --impure")?;
-
-            let _ = fs::remove_file(tmp);
+            new_generation(
+                &std::env::current_dir()?,
+                matches.get_one::<String>("message"),
+            )?;
+        }
+        Some(("new-system", matches)) => {
+            new_generation(&system_flake_dir()?, matches.get_one::<String>("message"))?;
         }
         Some(("test", _)) => {
             let generation = select_generation()?.generation;
@@ -438,6 +509,9 @@ fn main() -> Result<()> {
         }
         Some(("update", _)) => {
             run_cmd_interactive(&format!("nix flake update"))?;
+        }
+        Some(("update-system", _)) => {
+            run_interactive_in(&system_flake_dir()?, "nix", &["flake", "update"])?;
         }
         Some(("lookup", matches)) => {
             let file = matches.get_one::<String>("file").unwrap();

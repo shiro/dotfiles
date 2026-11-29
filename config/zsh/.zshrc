@@ -3,6 +3,14 @@
 
 [ -d ~/bin ] && export PATH=~/bin:$PATH
 
+# NixOS flake used by `s new-system`/`s update-system`; set it in zshenv to override
+# defaults to the host dir whose config declares this machine's hostName
+if [ -e /etc/NIXOS ] && [ -z "$NIXOS_SYSTEM_FLAKE" ]; then
+  _nixos_host_config=$(grep -lE "hostName = \"$HOST\";" "$DOTFILES"/nixos/*/configuration.nix 2>/dev/null | head -n1)
+  [ -n "$_nixos_host_config" ] && export NIXOS_SYSTEM_FLAKE="${_nixos_host_config:h}"
+  unset _nixos_host_config
+fi
+
 
 
 # load zit, the plugin manager
