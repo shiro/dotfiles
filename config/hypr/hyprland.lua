@@ -247,7 +247,11 @@ hl.bind(
   hl.dsp.exec_cmd("terminal-capture start -fs " .. home .. "/Videos/termcap-$(date +'%Y-%m-%d-%H%M%S.termdump')")
 )
 -- bind = SUPER ALT SHIFT, 5, exec, genki
-hl.bind("SUPER + ALT + SHIFT + 6", hl.dsp.exec_cmd("[fullscreen] xournalpp"))
+-- OCR (selection) to clipboard
+hl.bind(
+  "SUPER + ALT + SHIFT + 6",
+  hl.dsp.exec_cmd('sleep 2 && grim -g "$(slurp -d)" - | tesseract - - 2>/dev/null | wl-copy')
+)
 -- screenshot (selection)
 hl.bind(
   "SUPER + ALT + SHIFT + 7",

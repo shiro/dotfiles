@@ -49,6 +49,7 @@ in
     wl-clipboard # clipboard access on wayland
     grim # screenshot utility
     slurp # region selection for scripting
+    tesseract # OCR (screenshot to text)
     ueberzugpp # draw images over TTY
     pulseaudio # pulse CLI
     rofi_package # application search
