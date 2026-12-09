@@ -58,6 +58,7 @@ hl.config({
     disable_splash_rendering = true,
     mouse_move_focuses_monitor = false,
     enable_anr_dialog = false,
+    render_unfocused_fps = 60,
   },
 })
 
@@ -154,6 +155,16 @@ hl.window_rule({
     class = "tauri-android-dev",
   },
   float = true,
+})
+
+-- Arknights: keep rendering at full rate when on a hidden workspace (avoids game slowdown)
+hl.window_rule({
+  name = "arknights",
+  match = {
+    class = "steam_proton",
+    title = "Arknights",
+  },
+  render_unfocused = true,
 })
 
 -- Guild Wars 2

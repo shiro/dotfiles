@@ -13,6 +13,8 @@
       bash
       coreutils
       claude-code
+      # Local MCP servers (e.g. chrome-devtools-mcp) are launched via npx.
+      nodejs
     ];
     serviceConfig = {
       ExecStart = "${pkgs.opencode}/bin/opencode serve --service";
