@@ -36,7 +36,7 @@ in
     mappingScript = "/home/${username}/project/mappings/main/proart.py";
   };
 
-  boot.kernelPackages = pkgs.linuxPackages_xanmod_latest;
+  boot.kernelPackages = pkgs.linuxKernel.packages.linux_xanmod_stable;
   networking.hostId = "4199706c";
 
   # services.ollama = {
@@ -153,6 +153,14 @@ in
       folders = {
         "wiki" = {
           path = "/home/${username}/wiki";
+          devices = [ "homebox" ];
+        };
+        "cache" = {
+          path = "/home/${username}/cache";
+          devices = [ "homebox" ];
+        };
+        "pictures" = {
+          path = "/home/${username}/pictures";
           devices = [ "homebox" ];
         };
       };

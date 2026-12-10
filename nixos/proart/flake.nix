@@ -2,17 +2,22 @@
   description = "Nixos config flake";
 
   inputs = {
-    # nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
-    nixpkgs.url = "github:nixos/nixpkgs/master";
-    nixpkgs-xanmod.url = "github:nixos/nixpkgs/2976dad409c9b240b720c8ef7b546b262a9a7cf6";
+    nixpkgs.url = "github:nixos/nixpkgs/nixos-unstable";
+    nixpkgs-xanmod.url = "github:nixos/nixpkgs/f9a75f41be3a74eab55d3a7679d34ad6cc0da977";
     hyprland.url = "github:hyprwm/Hyprland";
-    whisp-away.url = "github:madjinn/whisp-away";
+    hyprwhspr.url = "github:goodroot/hyprwhspr";
     catppuccin.url = "github:catppuccin/nix";
     nixpkgs-rofi-blocks.url = "github:edenkras/nixpkgs";
     rose-pine-hyprcursor.url = "github:ndom91/rose-pine-hyprcursor";
     nixos-hardware.url = "github:NixOS/nixos-hardware/master";
+    # surge.url = "github:SurgeDM/Surge";
     surge.url = "github:shiro/Surge";
     cached-nix-shell.url = "github:shiro/cached-nix-shell";
+
+    figma-linux-next = {
+      url = "github:arximus88/figma-linux-next";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
 
     home-manager = {
       url = "github:nix-community/home-manager";
@@ -85,6 +90,7 @@
             }
           )
           ./configuration.nix
+          inputs.figma-linux-next.nixosModules.default
           inputs.catppuccin.nixosModules.catppuccin
           inputs.home-manager.nixosModules.default
         ];
