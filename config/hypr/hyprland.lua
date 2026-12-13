@@ -167,6 +167,16 @@ hl.window_rule({
   render_unfocused = true,
 })
 
+-- Petit Planet: keep rendering at full rate when on a hidden workspace
+hl.window_rule({
+  name = "petit-planet",
+  match = {
+    class = "steam_app_0",
+    title = "PetitPlanet",
+  },
+  render_unfocused = true,
+})
+
 -- Guild Wars 2
 -- windowrule = workspace special silent, match:class steam_proton, match:title negative:Guild Wars 2, match:float 1
 
@@ -331,7 +341,7 @@ hl.on("hyprland.start", function()
   hl.exec_cmd("hyprpaper -c " .. home .. "/.local/config/hypr/hyprpaper.conf")
   hl.exec_cmd("systemctl --user restart map2")
   hl.exec_cmd("sleep 5 && keepassxc")
-  hl.exec_cmd("sleep 5 && ~/bin/better-discord")
+  hl.exec_cmd("sleep 5 && discord")
   hl.exec_cmd("sleep 20 && fcitx5")
   hl.exec_cmd("sleep 20 && udiskie")
   hl.exec_cmd("sleep 20 && wl-paste --watch cliphist store")
