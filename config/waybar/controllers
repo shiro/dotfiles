@@ -1,27 +1,49 @@
 #!/usr/bin/env bash
 # Waybar: one icon per connected Bluetooth gamepad. "disconnect" disconnects them all.
 
-list() {
-  bluetoothctl devices Connected 2>/dev/null | while read -r _ mac name; do
-    if bluetoothctl info "$mac" 2>/dev/null | grep -q 'Icon: input-gaming'; then
-      echo "$mac $name"
+get_battery() {
+    local mac="$1"
+    # Convert MAC to lowercase for sysfs path
+    local mac_lower="${mac,,}"
+    local bat_path="/sys/class/power_supply/ps-controller-battery-${mac_lower}"
+    if [[ -f "${bat_path}/capacity" ]]; then
+        cat "${bat_path}/capacity"
+    elif [[ -f "${bat_path}/uevent" ]]; then
+        grep 'POWER_SUPPLY_CAPACITY=' "${bat_path}/uevent" | cut -d= -f2
+    else
+        echo "?"
     fi
-  done
+}
+
+list() {
+    bluetoothctl devices Connected 2>/dev/null | while read -r _ mac name; do
+        if bluetoothctl info "$mac" 2>/dev/null | grep -q 'Icon: input-gaming'; then
+            echo "$mac $name"
+        fi
+    done
 }
 
 if [ "$1" == "disconnect" ]; then
-  list | while read -r mac _; do bluetoothctl disconnect "$mac" >/dev/null; done
-  exit 0
+    list | while read -r mac _; do bluetoothctl disconnect "$mac" >/dev/null; done
+    exit 0
 fi
 
 devs="$(list)"
 if [ -z "$devs" ]; then
-  echo '{"text":"","class":"empty"}'
-  exit 0
+    echo '{"text":"","class":"empty"}'
+    exit 0
 fi
 
 count=$(echo "$devs" | wc -l)
 icons=""
-for ((i = 0; i < count; i++)); do icons+="󰊴 "; done
-tooltip="$(echo "$devs" | cut -d' ' -f2- | paste -sd'\r' | sed 's/\r/\\n/g')"
+tooltip_lines=()
+while IFS= read -r line; do
+    mac=$(echo "$line" | cut -d' ' -f1)
+    name=$(echo "$line" | cut -d' ' -f2-)
+    battery=$(get_battery "$mac")
+    icons+="󰊴 "
+    tooltip_lines+=("${name} (${battery}%)")
+done <<< "$devs"
+
+tooltip=$(IFS=$'\n'; echo "${tooltip_lines[*]}" | sed ':a;N;$!ba;s/\n/\\n/g')
 printf '{"text":"%s","tooltip":"%s\\n\\nRight-click to disconnect","class":"connected"}\n' "${icons% }" "$tooltip"
