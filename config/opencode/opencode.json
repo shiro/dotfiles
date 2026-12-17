@@ -24,6 +24,22 @@
     }
   },
   "providers": {
+    "nvidia": {
+      "package": "aisdk:@ai-sdk/openai-compatible",
+      "name": "NVIDIA",
+      "settings": {
+        "baseURL": "https://integrate.api.nvidia.com/v1",
+        "apiKey": "{env:NVIDIA_API_KEY}"
+      },
+      "models": {
+        "nvidia/nemotron-3.5-lightning-30b-a3b": {
+          "name": "Nemotron 3.5 Lightning 30B"
+        },
+        "nvidia/nemotron-3-ultra-550b-a55b": {
+          "name": "Nemotron 3 Ultra 550B"
+        }
+      }
+    },
     "amazon-bedrock": {
       "settings": {
         "region": "ap-northeast-1"

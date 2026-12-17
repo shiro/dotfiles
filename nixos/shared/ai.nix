@@ -17,6 +17,30 @@
       nodejs
     ];
     serviceConfig = {
+      # Provider API keys are read from the user's zsh config at start, so the
+      # secret is never copied into the Nix store or a second file. The
+      # pre-start step writes only the keys it finds into a runtime file
+      # (tmpfs, mode 600). It never fails: a missing zshrc or variable just
+      # means that key is not provided.
+      RuntimeDirectory = "opencode-serve";
+      RuntimeDirectoryMode = "0700";
+      ExecStartPre = "${pkgs.writeShellScript "opencode-serve-env" ''
+        umask 077
+        out="$RUNTIME_DIRECTORY/env"
+        : > "$out"
+        zshrc="$HOME/.local/config/zsh/zshrc"
+        [ -r "$zshrc" ] || exit 0
+        val=""
+        while IFS= read -r line || [ -n "$line" ]; do
+          case $line in
+            "export NVIDIA_API_KEY="*) val=''${line#export NVIDIA_API_KEY=} ;;
+          esac
+        done < "$zshrc"
+        val=''${val%\"}; val=''${val#\"}; val=''${val%\'}; val=''${val#\'}
+        [ -n "$val" ] && printf 'NVIDIA_API_KEY=%s\n' "$val" >> "$out"
+        exit 0
+      ''}";
+      EnvironmentFile = "-%t/opencode-serve/env";
       ExecStart = "${pkgs.opencode}/bin/opencode serve --service";
       Restart = "always";
       RestartSec = 3;
