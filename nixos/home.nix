@@ -73,6 +73,7 @@
   #
   home.sessionVariables = {
     # EDITOR = "emacs";
+    XKB_CONFIG_ROOT = "${pkgs.xkeyboard_config}/share/X11/xkb";
   };
 
   # let Home Manager install and manage itself.

@@ -1,0 +1,45 @@
+export XDG_CONFIG_HOME="$HOME/.config"
+export XDG_CACHE_HOME="$HOME/.cache"
+export XDG_DATA_HOME="$HOME/.local/share"
+# Keep the session's value (NixOS puts the profile share dirs here); only fall back to the spec default.
+export XDG_DATA_DIRS="${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+export XDG_CONFIG_DIR="/etc/xdg"
+
+export EDITOR=vim
+export VISUAL=vim
+export NVIM_LOG_FILE=${XDG_RUNTIME_DIR:-${TMPDIR:-${TMP:-${TEMP:-/tmp}}}}/nvimlog
+
+export ZDOTDIR="${XDG_CONFIG_HOME}/zsh"
+export DOTFILES="$HOME/.dotfiles"
+
+export LOCAL_DIR="$HOME/.local"
+export LOCAL_CONFIG_DIR="$LOCAL_DIR/config"
+export CONFIG_DIR="$XDG_CONFIG_HOME"
+
+export DOCKER_BUILDKIT=1
+export COMPOSE_DOCKER_CLI_BUILD=1
+
+export QT_QPA_PLATFORMTHEME=qt5ct
+
+export WINEESYNC=1
+
+[ -f "$LOCAL_CONFIG_DIR/zsh/zshenv" ] && source "$LOCAL_CONFIG_DIR/zsh/zshenv"
+
+
+export SSH_AUTH_SOCK="${SSH_AUTH_SOCK:-$XDG_RUNTIME_DIR/ssh-agent.socket}"
+
+# Source home-manager session variables (includes XKB_CONFIG_ROOT for map2)
+[ -f "/etc/profiles/per-user/shiro/etc/profile.d/hm-session-vars.sh" ] && source "/etc/profiles/per-user/shiro/etc/profile.d/hm-session-vars.sh"
+
+# OPTIONAL settings
+# enable these in the local zshenv file
+
+
+# general variables
+# [ -n $DISPLAY ] && export DISPLAY=localhost:0
+
+# startup behaviour
+# export ZSH_NO_COMPILE=0
+
+# docker
+# export DOCKER_HOST=tcp://0.0.0.0:2375

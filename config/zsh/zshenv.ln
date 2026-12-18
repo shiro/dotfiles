@@ -28,6 +28,9 @@ export WINEESYNC=1
 
 export SSH_AUTH_SOCK="${SSH_AUTH_SOCK:-$XDG_RUNTIME_DIR/ssh-agent.socket}"
 
+# Source home-manager session variables (includes XKB_CONFIG_ROOT for map2)
+[ -f "/etc/profiles/per-user/shiro/etc/profile.d/hm-session-vars.sh" ] && source "/etc/profiles/per-user/shiro/etc/profile.d/hm-session-vars.sh"
+
 # OPTIONAL settings
 # enable these in the local zshenv file
 

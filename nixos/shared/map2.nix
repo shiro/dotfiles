@@ -16,11 +16,24 @@ let
     src = ./map2-2.1.1-cp313-cp313-manylinux_2_39_x86_64.whl;
   };
 
+  # CFFI wrapper (module `hidapi`) used by pydualsense; dlopens libhidapi at runtime
+  hidapi_usb = pkgs.python313.pkgs.buildPythonPackage {
+    pname = "hidapi-usb";
+    version = "0.3.1";
+    format = "setuptools";
+    src = pkgs.fetchurl {
+      url = "https://files.pythonhosted.org/packages/source/h/hidapi-usb/hidapi-usb-0.3.1.tar.gz";
+      sha256 = "04ycd3wi0kpajh0anrijhf56hgxp6iwmcmf35bnc9diaji2byzj4";
+    };
+    propagatedBuildInputs = [ pkgs.python313.pkgs.cffi ];
+    doCheck = false;
+  };
+
   python_map2_pkg = pkgs.python313.withPackages (
     python-pkgs: with python-pkgs; [
       pip
       map2_wheel
-      hidapi
+      hidapi_usb
       opencv4
       numpy
       requests
@@ -40,6 +53,15 @@ in
   };
 
   config = lib.mkIf cfg.enable {
+    environment.sessionVariables = {
+      XKB_CONFIG_ROOT = "${pkgs.xkeyboard_config}/share/X11/xkb";
+    };
+
+    # Also write to environment.d so systemd user sessions (started by greetd/Hyprland) get it
+    environment.etc."environment.d/90-map2-xkb.conf".text = ''
+      XKB_CONFIG_ROOT=${pkgs.xkeyboard_config}/share/X11/xkb
+    '';
+
     systemd.user.services.map2 = {
       enable = true;
       wantedBy = [ "xsession.target" ];
@@ -64,6 +86,7 @@ in
 
       environment = {
         XKB_CONFIG_ROOT = "${pkgs.xkeyboard_config}/share/X11/xkb";
+        LD_LIBRARY_PATH = lib.makeLibraryPath [ pkgs.hidapi pkgs.libusb1 pkgs.udev ];
       };
 
       serviceConfig = {

@@ -1,6 +1,7 @@
 {
   inputs,
   lib,
+  pkgs,
   username,
   config,
   ...
@@ -41,6 +42,10 @@
         programs.home-manager.enable = true;
 
         services.udiskie.enable = true; # auto-mount disks
+
+        home.sessionVariables = {
+          XKB_CONFIG_ROOT = "${pkgs.xkeyboard_config}/share/X11/xkb";
+        };
       };
     };
   };
