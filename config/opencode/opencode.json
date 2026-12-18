@@ -70,6 +70,13 @@
           "--browser-url=http://127.0.0.1:9222"
         ]
       },
+      "openpencil": {
+        "type": "local",
+        "disabled": true,
+        "command": [
+          "/home/shiro/project/openpencil/result/bin/openpencil-mcp"
+        ]
+      },
       "figma": {
         "type": "remote",
         "disabled": true,
