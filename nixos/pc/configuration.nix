@@ -32,6 +32,9 @@ in
 
   boot.kernelPackages = pkgs.linuxKernel.packages.linux_xanmod_stable;
 
+  # dictation on the GPU (whisper.cpp + Vulkan); other hosts default to CPU
+  custom.hyprwhspr.backend = "whisper-vulkan";
+
   hardware.bluetooth.enable = true;
   hardware.amdgpu.opencl.enable = true;
 

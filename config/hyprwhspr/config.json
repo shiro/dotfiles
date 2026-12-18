@@ -1,6 +1,8 @@
 {
   "$schema": "https://raw.githubusercontent.com/goodroot/hyprwhspr/main/share/config.schema.json",
-  "transcription_backend": "cpu",
+  "transcription_backend": "${HYPRWHSPR_BACKEND}",
+  "rest_endpoint_url": "${HYPRWHSPR_REST_URL}",
+  "rest_timeout": 30,
   "model": "small.en",
   "language": "en",
   "whisper_prompt_en": "Transcribe with proper capitalization. Technical talk about Linux, programming, gaming and system administration. Terms: NixOS, Hyprland, hyprwhspr, map2, opencode, Syncthing, kubectl, symlink, kernel, systemd, sudo, chmod, grep, tmux, Neovim, Git, GitHub, repo, commit, rebase, dotfiles, config, JSON, YAML, API, CLI, GPU, CPU, RAM, SSD, Wayland, Docker, Rust, Python, TypeScript, Lua, async, regex, localhost, DPS, FPS, MMO, RPG, PvP, NPC, cooldown, nerf, buff, aggro.",
