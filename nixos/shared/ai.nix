@@ -70,11 +70,58 @@
     };
   };
 
+  # OPENCODE_DISABLE_MODELS_FETCH (below) means opencode never refreshes its
+  # models.dev catalog itself, so the cache goes stale and new models are
+  # "not found". Refresh it out-of-band instead: download atomically (never
+  # replace the cache with a bad file) and restart the server only when the
+  # catalog actually changed, since it keeps the catalog in memory.
+  systemd.user.services.opencode-models-refresh = {
+    description = "Refresh OpenCode models.dev catalog";
+    after = [ "network-online.target" ];
+    wants = [ "network-online.target" ];
+    path = with pkgs; [
+      curl
+      coreutils
+      jq
+    ];
+    serviceConfig = {
+      Type = "oneshot";
+      Restart = "on-failure";
+      RestartSec = 30;
+      ExecStart = pkgs.writeShellScript "opencode-models-refresh" ''
+        set -eu
+        dir="''${XDG_CACHE_HOME:-$HOME/.cache}/opencode"
+        mkdir -p "$dir"
+        tmp="$(mktemp "$dir/models.json.XXXXXX")"
+        trap 'rm -f "$tmp"' EXIT
+        curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors \
+          --max-time 60 https://models.dev/api.json -o "$tmp"
+        # Sanity check: must be a non-trivial JSON object.
+        jq -e 'type == "object" and length > 10' "$tmp" > /dev/null
+        if ! cmp -s "$tmp" "$dir/models.json"; then
+          chmod 644 "$tmp"
+          mv "$tmp" "$dir/models.json"
+          systemctl --user try-restart opencode-serve.service
+        fi
+      '';
+    };
+  };
+  systemd.user.timers.opencode-models-refresh = {
+    description = "Periodically refresh OpenCode models.dev catalog";
+    wantedBy = [ "timers.target" ];
+    timerConfig = {
+      OnStartupSec = "1min";
+      OnCalendar = "hourly";
+      Persistent = true; # catch up after suspend
+    };
+  };
+
   environment.systemPackages = [ pkgs.opencode ];
 
   environment.sessionVariables = {
     # The service starts before DNS is up, so the first models.dev fetch hangs
-    # for its 10s timeout and blocks the first TUI. Use the bundled catalog.
+    # for its 10s timeout and blocks the first TUI. Use the local cache, which
+    # opencode-models-refresh keeps up to date.
     OPENCODE_DISABLE_MODELS_FETCH = "1";
   };
 }
