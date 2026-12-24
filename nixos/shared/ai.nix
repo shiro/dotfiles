@@ -24,20 +24,26 @@
       # means that key is not provided.
       RuntimeDirectory = "opencode-serve";
       RuntimeDirectoryMode = "0700";
+      #   NVIDIA_API_KEY           NVIDIA provider (opencode.json)
+      #   CLAUDE_CODE_OAUTH_TOKEN  long-lived token from `claude setup-token`; the
+      #                            Claude Agent provider runs Claude Code, which uses
+      #                            it instead of the ~/.claude login
       ExecStartPre = "${pkgs.writeShellScript "opencode-serve-env" ''
         umask 077
         out="$RUNTIME_DIRECTORY/env"
         : > "$out"
         zshrc="$HOME/.local/config/zsh/zshrc"
         [ -r "$zshrc" ] || exit 0
-        val=""
-        while IFS= read -r line || [ -n "$line" ]; do
-          case $line in
-            "export NVIDIA_API_KEY="*) val=''${line#export NVIDIA_API_KEY=} ;;
-          esac
-        done < "$zshrc"
-        val=''${val%\"}; val=''${val#\"}; val=''${val%\'}; val=''${val#\'}
-        [ -n "$val" ] && printf 'NVIDIA_API_KEY=%s\n' "$val" >> "$out"
+        for name in NVIDIA_API_KEY CLAUDE_CODE_OAUTH_TOKEN; do
+          val=""
+          while IFS= read -r line || [ -n "$line" ]; do
+            case $line in
+              "export $name="*) val=''${line#"export $name="} ;;
+            esac
+          done < "$zshrc"
+          val=''${val%\"}; val=''${val#\"}; val=''${val%\'}; val=''${val#\'}
+          [ -n "$val" ] && printf '%s=%s\n' "$name" "$val" >> "$out"
+        done
         exit 0
       ''}";
       EnvironmentFile = "-%t/opencode-serve/env";
@@ -48,11 +54,15 @@
   };
 
   # Claude Code's OAuth access token only lives ~8h and is refreshed lazily by
-  # the CLI. Tools that read ~/.claude/.credentials.json directly (waybar,
-  # opencode quota, ...) break once it lapses. `claude auth status` refreshes
+  # the CLI. Tools that read ~/.claude/.credentials.json directly (opencode
+  # quota, and waybar when no setup-token is set) break once it lapses. `claude auth status` refreshes
   # it without spending any usage, so poll it every 4h and after boot.
+  # Only needed for a `claude auth login` login: the setup-token in
+  # CLAUDE_CODE_OAUTH_TOKEN (see opencode-serve above) doesn't expire this way,
+  # so the job skips itself when there is no login file.
   systemd.user.services.claude-token-refresh = {
     description = "Refresh Claude Code OAuth token";
+    unitConfig.ConditionPathExists = "%h/.claude/.credentials.json";
     after = [ "network-online.target" ];
     path = [ pkgs.claude-code ];
     serviceConfig = {
