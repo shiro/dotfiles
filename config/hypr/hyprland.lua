@@ -302,6 +302,8 @@ hl.bind("ALT+Backspace", hl.dsp.exec_cmd("pkill Hyprland"))
 -- audio
 hl.bind("SUPER+SHIFT+9", hl.dsp.exec_cmd("~/bin/audio-output toggle"))
 hl.bind("SUPER+SHIFT+8", hl.dsp.exec_cmd("~/.cargo/bin/mixxc"))
+-- toggle mute of the focused window's audio streams
+hl.bind("SUPER+SHIFT+7", hl.dsp.exec_cmd("~/bin/mute-focused"))
 -- music
 hl.bind("SUPER+SHIFT+h", hl.dsp.exec_cmd("~/bin/music prev"))
 hl.bind("SUPER+SHIFT+l", hl.dsp.exec_cmd("~/bin/music next"))
