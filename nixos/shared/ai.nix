@@ -1,8 +1,29 @@
 { pkgs, ... }:
 
+let
+  # Prints the PID of the OpenCode server registered as the shared background
+  # service (~/.local/state/opencode/service.json), if that process is still a
+  # running `opencode serve`. Nothing if there is none or the entry is stale.
+  opencodeServerPid = pkgs.writeShellScript "opencode-server-pid" ''
+    reg="''${XDG_STATE_HOME:-$HOME/.local/state}/opencode/service.json"
+    pid=$(${pkgs.jq}/bin/jq -r '.pid // empty' "$reg" 2>/dev/null) || exit 0
+    [ -n "$pid" ] && [ -r "/proc/$pid/cmdline" ] || exit 0
+    case $(tr '\0' ' ' < "/proc/$pid/cmdline") in
+      *opencode*" serve "*) echo "$pid" ;;
+    esac
+  '';
+in
 {
   # Keep an OpenCode server running so requests never pay for the cold start
   # or the models.dev fetch.
+  #
+  # `opencode serve --service` runs once per user: it exits right away (status 0)
+  # while another healthy server is registered. A client (TUI, `opencode api`)
+  # starts its own detached server when it finds none, e.g. while this unit
+  # restarts, and with Restart=always the unit would then loop every few
+  # seconds for as long as that server lives. Instead the unit waits for such a
+  # server to exit and then takes over. It never stops it, so its sessions keep
+  # running; opencode-models-refresh below hands over to the unit.
   systemd.user.services.opencode-serve = {
     enable = true;
     description = "OpenCode server";
@@ -47,7 +68,14 @@
         exit 0
       ''}";
       EnvironmentFile = "-%t/opencode-serve/env";
-      ExecStart = "${pkgs.opencode}/bin/opencode serve --service";
+      ExecStart = "${pkgs.writeShellScript "opencode-serve" ''
+        pid=$(${opencodeServerPid})
+        if [ -n "$pid" ]; then
+          echo "OpenCode server $pid (not started by this unit) is running; waiting for it to exit"
+          tail --pid="$pid" -f /dev/null
+        fi
+        exec ${pkgs.opencode}/bin/opencode serve --service
+      ''}";
       Restart = "always";
       RestartSec = 3;
     };
@@ -111,7 +139,15 @@
         if ! cmp -s "$tmp" "$dir/models.json"; then
           chmod 644 "$tmp"
           mv "$tmp" "$dir/models.json"
-          systemctl --user try-restart opencode-serve.service
+          # Restart whichever server is serving. One a client started is
+          # stopped, and opencode-serve, waiting for it, takes over.
+          pid=$(${opencodeServerPid})
+          main=$(systemctl --user show -p MainPID --value opencode-serve.service)
+          if [ -n "$pid" ] && [ "$pid" != "$main" ]; then
+            kill "$pid"
+          else
+            systemctl --user try-restart opencode-serve.service
+          fi
         fi
       '';
     };
