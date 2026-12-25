@@ -120,6 +120,7 @@ in
     path = with pkgs; [
       curl
       coreutils
+      diffutils # cmp
       jq
     ];
     serviceConfig = {
