@@ -82,8 +82,10 @@ in
   };
 
   # Claude Code's OAuth access token only lives ~8h and is refreshed lazily by
-  # the CLI. Tools that read ~/.claude/.credentials.json directly (opencode
-  # quota, and waybar when no setup-token is set) break once it lapses. `claude auth status` refreshes
+  # the CLI. The usage readers (waybar claude-usage and the opencode sidebar in
+  # config/opencode/vendor/claude-quota) prefer it over the setup-token, which
+  # the usage endpoint rate limits; both refresh it themselves when expired, but
+  # keeping it fresh here saves them the wait. `claude auth status` refreshes
   # it without spending any usage, so poll it every 4h and after boot.
   # Only needed for a `claude auth login` login: the setup-token in
   # CLAUDE_CODE_OAUTH_TOKEN (see opencode-serve above) doesn't expire this way,

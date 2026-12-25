@@ -4,7 +4,7 @@
     "name": "system"
   },
   "plugins": [
-    "opencode-claude-quota",
+    "./vendor/claude-quota",
     "opencode-snippets"
   ],
   "diffs": {
