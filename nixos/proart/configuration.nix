@@ -71,6 +71,14 @@ in
     };
   };
 
+  # transcribe on the RTX 5070 when plugged in, on the Radeon 890M on battery
+  # so the dGPU can stay suspended (see shared/hyprwhspr.nix)
+  custom.hyprwhspr.backend = "whisper-vulkan";
+  custom.hyprwhspr.whisperServer.powerSwitching = {
+    acDriver = "/run/opengl-driver/share/vulkan/icd.d/nvidia_icd.json";
+    batteryDriver = "/run/opengl-driver/share/vulkan/icd.d/radeon_icd.x86_64.json";
+  };
+
   # nvidia stuff
   services.xserver.videoDrivers = [ "nvidia" ];
   hardware.nvidia = {
