@@ -10,10 +10,10 @@ let
   cfg = config.services.map2;
   hyprland_pkg = inputs.hyprland.packages.${pkgs.stdenv.hostPlatform.system}.hyprland;
   map2_wheel = pkgs.python313.pkgs.buildPythonPackage {
-    version = "2.1.1";
+    version = cfg.wheelVersion;
     pname = "map2";
     format = "wheel";
-    src = ./map2-2.1.1-cp313-cp313-manylinux_2_39_x86_64.whl;
+    src = cfg.wheel;
   };
 
   # CFFI wrapper (module `hidapi`) used by pydualsense; dlopens libhidapi at runtime
@@ -44,6 +44,18 @@ in
 {
   options.services.map2 = {
     enable = lib.mkEnableOption "map2 service";
+
+    wheel = lib.mkOption {
+      type = lib.types.path;
+      default = ./map2-2.1.1-cp313-cp313-manylinux_2_39_x86_64.whl;
+      description = "map2 wheel to install";
+    };
+
+    wheelVersion = lib.mkOption {
+      type = lib.types.str;
+      default = "2.1.1";
+      description = "Version of the map2 wheel";
+    };
 
     mappingScript = lib.mkOption {
       type = lib.types.str;

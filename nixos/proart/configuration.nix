@@ -33,10 +33,14 @@ in
 
   services.map2 = {
     enable = true;
+    wheel = ./map2-3.0.0-cp310-abi3-manylinux_2_34_x86_64.whl;
+    wheelVersion = "3.0.0";
     mappingScript = "/home/${username}/project/mappings/main/proart.py";
   };
 
   boot.kernelPackages = pkgs.linuxKernel.packages.linux_xanmod_stable;
+  # cap the ZFS ARC (default is ~all RAM, which OOM-killed the system under heavy writes)
+  boot.extraModprobeConfig = "options zfs zfs_arc_max=17179869184";
   networking.hostId = "4199706c";
 
   # services.ollama = {
