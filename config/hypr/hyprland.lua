@@ -111,6 +111,8 @@ hl.config({
 hl.config({
   scrolling = {
     column_width = 0.5,
+    -- a lone window fills the screen; back to column_width once there's a second one
+    fullscreen_on_one_column = true,
   },
 })
 
