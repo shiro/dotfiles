@@ -103,7 +103,7 @@ in
     mixxc # volume mixer
     ashuffle # shuffle mpd music
     mpc # music player CLI
-    puddletag # taging
+    # puddletag # taging (disabled: fails to build on current nixpkgs, missing python packaging)
   ];
 }
 

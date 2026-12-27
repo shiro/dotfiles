@@ -57,6 +57,10 @@
           doCheck = false;
         };
       };
+      # unar pulls in gnustep-base, which fails to compile on current nixpkgs; stub it out until fixed upstream
+      overlay-unar-stub = final: prev: {
+        unar = prev.runCommand "unar-stub" { } "mkdir -p $out/bin";
+      };
       overlay-xanmod = final: prev: {
         linuxKernel = prev.linuxKernel // {
           packages = prev.linuxKernel.packages // {
@@ -85,6 +89,7 @@
               nixpkgs.overlays = [
                 overlay-rofi-blocks
                 overlay-openldap
+                overlay-unar-stub
                 overlay-xanmod
               ];
             }
