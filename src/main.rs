@@ -55,7 +55,7 @@ fn main() -> Result<()> {
         let p = f.into_path();
 
         if p.extension()
-            .is_some_and(|ext| ext.to_string_lossy().ends_with("sh"))
+            .is_some_and(|ext| ext.to_string_lossy().ends_with("sh") || ext == "py")
         {
             let target = Path::new(&home).join("bin").join(p.file_stem().unwrap());
             if target.exists() || target.is_symlink() {
