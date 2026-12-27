@@ -1,9 +1,9 @@
+use rayon::prelude::*;
 use scripts::*;
 use serde::{Deserialize, Serialize};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::fs::{self};
 use std::path::{Path, PathBuf};
-use tap::Tap;
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 struct Generation {
@@ -15,6 +15,36 @@ struct Generation {
     date: String,
 }
 
+const SYSTEM_PROFILE: &str = "/nix/var/nix/profiles/system";
+
+fn generation_link(generation: u32) -> String {
+    format!("{SYSTEM_PROFILE}-{generation}-link")
+}
+
+/// Makes `generation` the current one. Without this it's not protected from deletion, and the next
+/// boot menu update would make another generation the default again.
+fn set_system_profile(generation: u32) -> Result<()> {
+    Exec::cmd("sudo")
+        .args(&["nix-env", "--profile", SYSTEM_PROFILE])
+        .args(&["--switch-generation", &generation.to_string()])
+        .success_output()
+        .map_err(|e| anyhow!("failed to make generation {generation} the current one: {e}"))?;
+    Ok(())
+}
+
+/// Runs `switch-to-configuration` of the system at `system`.
+fn switch_to_configuration(system: &str, action: &str) -> Result<()> {
+    Exec::cmd("sudo")
+        .args(&[
+            "-E",
+            &format!("{system}/bin/switch-to-configuration"),
+            action,
+        ])
+        .success_output()
+        .map_err(|e| anyhow!("'switch-to-configuration {action}' of '{system}' failed: {e}"))?;
+    Ok(())
+}
+
 fn list_generations() -> Result<Vec<Generation>> {
     let raw = Exec::cmd("nixos-rebuild")
         .args(&["list-generations", "--json"])
@@ -24,10 +54,7 @@ fn list_generations() -> Result<Vec<Generation>> {
 
     // nixos-rebuild no longer reports the NIXOS_LABEL in nixosVersion, read it from the generation
     for generation in generations.iter_mut() {
-        let path = format!(
-            "/nix/var/nix/profiles/system-{}-link/nixos-version",
-            generation.generation
-        );
+        let path = format!("{}/nixos-version", generation_link(generation.generation));
         if let Ok(label) = fs::read_to_string(path) {
             generation.nixos_version = label.trim().to_string();
         }
@@ -61,9 +88,31 @@ fn format_column(header_columns: &[&str], data_rows: Vec<Vec<String>>) -> (Strin
     (header, rows)
 }
 
-fn select_generations() -> Result<Vec<Generation>> {
-    let generations = list_generations()?;
+/// Generations that can be deleted without breaking the system: excludes the one the system
+/// profile points to, the running one and the booted one.
+fn list_deletable_generations() -> Result<Vec<Generation>> {
+    let resolve =
+        |path: &str| fs::canonicalize(path).map_err(|e| anyhow!("failed to resolve '{path}': {e}"));
+    let in_use = [SYSTEM_PROFILE, "/run/current-system", "/run/booted-system"]
+        .into_iter()
+        .map(resolve)
+        .collect::<Result<Vec<_>>>()?;
 
+    let mut deletable = vec![];
+    for generation in list_generations()? {
+        let system = resolve(&generation_link(generation.generation))?;
+        if !generation.current && !in_use.contains(&system) {
+            deletable.push(generation);
+        }
+    }
+
+    if deletable.is_empty() {
+        Err(anyhow!("no generations to delete, all of them are in use"))?;
+    }
+    Ok(deletable)
+}
+
+fn select_generations(generations: &[Generation]) -> Result<Vec<Generation>> {
     let (header, rows) = format_column(
         &["", "generation", "name"],
         generations
@@ -108,7 +157,10 @@ fn select_generations() -> Result<Vec<Generation>> {
 }
 
 fn select_generation() -> Result<Generation> {
-    Ok(select_generations()?.into_iter().next().unwrap())
+    Ok(select_generations(&list_generations()?)?
+        .into_iter()
+        .next()
+        .unwrap())
 }
 
 /// Runs a command interactively (output goes to the terminal) inside `dir`.
@@ -192,6 +244,162 @@ fn new_generation(dir: &Path, message: Option<&String>) -> Result<()> {
     Ok(())
 }
 
+/// What each valid store path depends on.
+#[derive(Default)]
+struct StoreGraph {
+    /// path -> store paths it refers to
+    references: HashMap<String, Vec<String>>,
+    /// path -> the .drv that built it
+    deriver: HashMap<String, String>,
+    /// .drv -> store paths it builds
+    outputs: HashMap<String, Vec<String>>,
+}
+
+impl StoreGraph {
+    fn load() -> Result<Self> {
+        let dump = Exec::cmd("nix-store")
+            .arg("--dump-db")
+            .success_output()?
+            .stdout_str();
+        let mut graph = Self::parse_dump(&dump)?;
+
+        graph.outputs = graph
+            .references
+            .par_iter()
+            .filter(|(path, _)| path.ends_with(".drv"))
+            .map(|(path, _)| {
+                let drv = fs::read(path).map_err(|e| anyhow!("failed to read '{path}': {e}"))?;
+                let outputs = parse_drv_outputs(&String::from_utf8_lossy(&drv))
+                    .ok_or_else(|| anyhow!("failed to parse '{path}'"))?;
+                Ok((path.clone(), outputs))
+            })
+            .collect::<Result<_>>()?;
+
+        Ok(graph)
+    }
+
+    /// Parses `nix-store --dump-db`, for each path:
+    /// path, hash, size, deriver (may be empty), number of references, references (one per line)
+    fn parse_dump(dump: &str) -> Result<Self> {
+        let mut graph = Self::default();
+        let mut lines = dump.lines();
+        while let Some(path) = lines.next() {
+            let mut field = || {
+                lines
+                    .next()
+                    .ok_or_else(|| anyhow!("unexpected end of the nix database dump at '{path}'"))
+            };
+            let (_hash, _size, deriver) = (field()?, field()?, field()?);
+            let count = field()?.parse::<usize>()?;
+            let references = (0..count)
+                .map(|_| field().map(str::to_string))
+                .collect::<Result<Vec<_>>>()?;
+
+            if !deriver.is_empty() {
+                graph.deriver.insert(path.to_string(), deriver.to_string());
+            }
+            graph.references.insert(path.to_string(), references);
+        }
+        Ok(graph)
+    }
+
+    /// Everything reachable from `start` via references and derivation outputs (including `start`),
+    /// and optionally also via derivers. Paths that aren't in the store are skipped.
+    fn closure<'a>(
+        &'a self,
+        start: impl IntoIterator<Item = &'a String>,
+        follow_derivers: bool,
+    ) -> HashSet<&'a String> {
+        let mut seen = HashSet::new();
+        let mut queue = start.into_iter().collect::<Vec<_>>();
+        while let Some(path) = queue.pop() {
+            let Some(references) = self.references.get(path) else {
+                continue;
+            };
+            if !seen.insert(path) {
+                continue;
+            }
+            queue.extend(references);
+            queue.extend(self.outputs.get(path).into_iter().flatten());
+            if follow_derivers {
+                queue.extend(self.deriver.get(path));
+            }
+        }
+        seen
+    }
+
+    /// Paths introduced by building `systems` that are dead and that nothing else in the store
+    /// depends on at any depth.
+    ///
+    /// "Nothing else" includes dead paths (one-off shells, unpinned builds, ...). An unrelated .drv
+    /// also keeps the outputs of its dependencies, since a `nix-shell` environment only exists in
+    /// the store as a .drv.
+    fn garbage(&self, systems: &[String], dead: &HashSet<String>) -> Vec<String> {
+        let system_derivers = systems.iter().filter_map(|path| self.deriver.get(path));
+        let candidates = self
+            .closure(systems.iter().chain(system_derivers), false)
+            .into_iter()
+            .filter(|path| dead.contains(*path))
+            .collect::<HashSet<_>>();
+
+        let others = self
+            .references
+            .keys()
+            .filter(|path| !candidates.contains(path));
+        // nix refuses to delete a .drv before its outputs (keep-derivations), so keep derivers too
+        let needed = self.closure(others, true);
+
+        let mut garbage = candidates
+            .difference(&needed)
+            .map(|path| path.to_string())
+            .collect::<Vec<_>>();
+        garbage.sort();
+        garbage
+    }
+}
+
+/// Extracts the output paths of a .drv: `Derive([("out","/nix/store/...","",""),...],[...`
+fn parse_drv_outputs(drv: &str) -> Option<Vec<String>> {
+    let outputs = &drv[drv.find("[(")? + 2..];
+    let outputs = &outputs[..outputs.find(")]")?];
+    outputs
+        .split("),(")
+        .map(|output| Some(output.split('"').nth(3)?.to_string()))
+        // the path is empty if it's not known before building
+        .filter(|path| path.as_ref().map_or(true, |path| !path.is_empty()))
+        .collect()
+}
+
+/// Finds store paths which only the (already removed) `systems` need.
+fn find_garbage(systems: &[String]) -> Result<Vec<String>> {
+    // must run before loading the graph: paths added in between then count as not dead
+    let dead = Exec::cmd("nix-store")
+        .args(&["--gc", "--print-dead"])
+        .stdout(subprocess::Redirection::Pipe)
+        .stderr(subprocess::NullFile)
+        .success_output()?
+        .stdout_str()
+        .lines()
+        .filter(|line| line.starts_with("/nix/store/"))
+        .map(str::to_string)
+        .collect::<HashSet<_>>();
+
+    Ok(StoreGraph::load()?.garbage(systems, &dead))
+}
+
+/// Deletes `paths` in a single nix call, so that nix works out the order. They are passed via stdin
+/// since there can be too many for the command line. Nix itself refuses to delete anything that is
+/// alive or has referrers outside of `paths`.
+fn delete_store_paths(paths: &[String]) -> Result<()> {
+    Exec::cmd("nix")
+        .args(&["--extra-experimental-features", "nix-command"])
+        .args(&["store", "delete", "--stdin"])
+        .stdin(paths.join("\n").as_str())
+        .success_output()
+        .map_err(|e| anyhow!("failed to delete some store paths: {e}"))?;
+    Ok(())
+}
+
 fn main() -> Result<()> {
     use clap::Command;
     let cmd = clap::command!()
@@ -236,7 +444,7 @@ fn main() -> Result<()> {
             Command::new("pins")
                 .about("lists all pinned shell.nix files, whose dependencies will not get GCed"),
         )
-        .subcommand(Command::new("delete").about("delete generations"))
+        .subcommand(Command::new("delete").about("delete generations that are not in use, and everything only they need"))
         .subcommand(
             Command::new("gc")
                 .about("garbage collect")
@@ -291,116 +499,56 @@ fn main() -> Result<()> {
         }
         Some(("test", _)) => {
             let generation = select_generation()?.generation;
-            Exec::cmd("sudo")
-                .args(&[
-                    "-E",
-                    &format!("/nix/var/nix/profiles/system-{generation}-link/bin/switch-to-configuration"),
-                    "test",
-                ])
-                .success_output()?;
+            switch_to_configuration(&generation_link(generation), "test")?;
         }
         Some(("use", _)) => {
             let generation = select_generation()?.generation;
-            Exec::cmd("sudo")
-                .args(&[
-                    "-E",
-                    &format!("/nix/var/nix/profiles/system-{generation}-link/bin/switch-to-configuration"),
-                    "switch",
-                ])
-                .success_output()?;
+            set_system_profile(generation)?;
+            switch_to_configuration(&generation_link(generation), "switch")?;
         }
         Some(("default", _)) => {
             let generation = select_generation()?.generation;
-            Exec::cmd("sudo")
-                .args(&[
-                    "-E",
-                    &format!("/nix/var/nix/profiles/system-{generation}-link/bin/switch-to-configuration"),
-                    "boot",
-                ])
-                .success_output()?;
+            set_system_profile(generation)?;
+            switch_to_configuration(&generation_link(generation), "boot")?;
         }
         Some(("delete", _)) => {
-            let generations = select_generations()?;
+            let generations = select_generations(&list_deletable_generations()?)?;
             let generation_store_paths = generations
                 .iter()
                 .map(|generation| {
-                    fs::read_link(format!(
-                        "/nix/var/nix/profiles/system-{}-link",
-                        generation.generation
-                    ))
-                    .map(|path| path.to_string_lossy().into_owned())
-                    .map_err(|e| {
-                        anyhow!(
-                            "Failed to read link for generation {}: {}",
-                            generation.generation,
-                            e
-                        )
-                    })
-                })
-                .collect::<Result<Vec<String>>>()?;
-
-            let referenced_derivations = generation_store_paths
-                .into_iter()
-                .flat_map(|generation_store_path| {
-                    Exec::cmd("nix-store")
-                        .args(&["-qR", &generation_store_path])
-                        .success_output()
-                        .unwrap()
-                        .stdout_str()
-                        .trim()
-                        .split("\n")
-                        .map(|s| s.to_string())
-                        .collect::<HashSet<String>>()
-                        // also insert the derivation itself
-                        .tap_mut(|v| {
-                            v.insert(generation_store_path);
+                    fs::read_link(generation_link(generation.generation))
+                        .map(|path| path.to_string_lossy().into_owned())
+                        .map_err(|e| {
+                            anyhow!(
+                                "Failed to read link for generation {}: {}",
+                                generation.generation,
+                                e
+                            )
                         })
                 })
-                .collect::<HashSet<String>>();
+                .collect::<Result<Vec<String>>>()?;
 
             Exec::cmd("sudo")
                 .args(&["-E", "rm"])
                 .args(
                     &generations
                         .into_iter()
-                        .map(|generation| {
-                            format!(
-                                "/nix/var/nix/profiles/system-{}-link",
-                                generation.generation
-                            )
-                        })
+                        .map(|generation| generation_link(generation.generation))
                         .collect::<Vec<_>>(),
                 )
                 .success_output()?;
 
-            let all_dangling_derivations = Exec::cmd("nix-store")
-                .args(&["--gc", "--print-dead"])
-                .success_output()?
-                .stdout_str()
-                .lines()
-                .filter(|line| line.starts_with("/nix/store"))
-                .map(|s| s.to_string())
-                .collect::<Vec<_>>();
+            // drops the deleted generations from the boot menu; must succeed before their files are
+            // deleted, otherwise the menu would have entries that can't boot
+            println!("updating the boot menu...");
+            switch_to_configuration(SYSTEM_PROFILE, "boot")?;
 
-            let dangling_derivations = referenced_derivations
-                .into_iter()
-                // ensure it's actually not referenced by anything live anymore
-                .filter(|derivation| all_dangling_derivations.contains(derivation))
-                .collect::<Vec<_>>();
-
-            if !dangling_derivations.is_empty() {
-                for derivation in dangling_derivations {
-                    let result = Exec::cmd("nix-store")
-                        .args(&["--delete", &derivation])
-                        .stdout(subprocess::NullFile)
-                        .stderr(subprocess::NullFile)
-                        .capture()
-                        .ok();
-
-                    if result.is_some() {
-                        println!("{}", &derivation);
-                    }
-                }
+            println!("looking for store paths only the deleted generations need...");
+            let garbage = find_garbage(&generation_store_paths)?;
+            if garbage.is_empty() {
+                println!("nothing to garbage collect");
+            } else {
+                delete_store_paths(&garbage)?;
             }
         }
         Some(("pin", _)) => {
@@ -545,4 +693,101 @@ fn main() -> Result<()> {
     };
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// (path, references, deriver, outputs)
+    type Entry<'a> = (&'a str, &'a [&'a str], &'a str, &'a [&'a str]);
+
+    fn garbage(entries: &[Entry], alive: &[&str]) -> Vec<String> {
+        let strings = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        let mut graph = StoreGraph::default();
+        for (path, references, deriver, outputs) in entries {
+            graph
+                .references
+                .insert(path.to_string(), strings(references));
+            if !deriver.is_empty() {
+                graph.deriver.insert(path.to_string(), deriver.to_string());
+            }
+            graph.outputs.insert(path.to_string(), strings(outputs));
+        }
+        let dead = entries
+            .iter()
+            .map(|entry| entry.0.to_string())
+            .filter(|path| !alive.contains(&path.as_str()))
+            .collect();
+        graph.garbage(&["sys".to_string()], &dead)
+    }
+
+    const SYSTEM: [Entry; 6] = [
+        ("sys", &["sys", "app"], "sys.drv", &[]),
+        ("app", &["lib"], "app.drv", &[]),
+        ("lib", &[], "", &[]),
+        ("sys.drv", &["app.drv"], "", &["sys"]),
+        ("app.drv", &["gcc.drv"], "", &["app"]),
+        ("gcc.drv", &[], "", &["gcc", "gcc-man-not-in-store"]),
+    ];
+
+    fn with(extra: &[Entry<'static>]) -> Vec<Entry<'static>> {
+        SYSTEM.iter().chain(extra).cloned().collect()
+    }
+
+    #[test]
+    fn collects_runtime_and_build_dependencies() {
+        let entries = with(&[("gcc", &[], "gcc.drv", &[]), ("unrelated", &[], "", &[])]);
+        assert_eq!(
+            garbage(&entries, &[]),
+            ["app", "app.drv", "gcc", "gcc.drv", "lib", "sys", "sys.drv"]
+        );
+    }
+
+    #[test]
+    fn keeps_dependencies_of_dead_one_offs() {
+        let entries = with(&[
+            ("one-off", &["wrapper"], "", &[]),
+            ("wrapper", &["lib"], "", &[]),
+        ]);
+        assert_eq!(
+            garbage(&entries, &[]),
+            ["app", "app.drv", "gcc.drv", "sys", "sys.drv"]
+        );
+    }
+
+    #[test]
+    fn keeps_outputs_used_by_nix_shell_derivations() {
+        let entries = with(&[("shell.drv", &["app.drv"], "", &["shell-never-built"])]);
+        assert_eq!(garbage(&entries, &[]), ["sys", "sys.drv"]);
+    }
+
+    #[test]
+    fn keeps_dependencies_of_live_paths() {
+        assert_eq!(garbage(&with(&[]), &["app"]), ["sys", "sys.drv"]);
+        assert!(garbage(&with(&[]), &["sys"]).is_empty());
+    }
+
+    #[test]
+    fn parses_drv_outputs() {
+        let drv = r#"Derive([("dev","/nix/store/a-dev","",""),("out","/nix/store/a","r:sha256","ff")],[("/nix/store/b.drv",["out"])],[],"x","y",[],[("k","[(v)]")])"#;
+        assert_eq!(
+            parse_drv_outputs(drv).unwrap(),
+            ["/nix/store/a-dev", "/nix/store/a"]
+        );
+        let floating = r#"Derive([("out","","r:sha256","")],[],[],"x","y",[],[])"#;
+        assert!(parse_drv_outputs(floating).unwrap().is_empty());
+        assert!(parse_drv_outputs("garbage").is_none());
+    }
+
+    #[test]
+    fn parses_database_dump() {
+        let graph =
+            StoreGraph::parse_dump("a\nhash\n1\n\n0\nb\nhash\n2\nb.drv\n2\na\nb\n").unwrap();
+        assert!(graph.references["a"].is_empty());
+        assert_eq!(graph.references["b"], ["a", "b"]);
+        assert_eq!(graph.deriver.get("a"), None);
+        assert_eq!(graph.deriver["b"], "b.drv");
+        assert!(StoreGraph::parse_dump("a\nhash\n1\n\n2\nb\n").is_err());
+    }
 }
