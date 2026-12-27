@@ -1,5 +1,6 @@
 {
   pkgs,
+  lib,
   ...
 }:
 let
@@ -133,6 +134,45 @@ in
     };
   };
   networking.firewall.allowedTCPPorts = [ 8384 ];
+
+  # --- Slow-HDD /home tuning ---------------------------------------------------
+  # BFQ on rotational disks so interactive reads (Firefox, shells) are not
+  # starved by background scans.
+  boot.kernelModules = [ "bfq" ];
+  services.udev.extraRules = ''
+    ACTION=="add|change", KERNEL=="sd[a-z]", ATTR{queue/rotational}=="1", ATTR{queue/scheduler}="bfq"
+  '';
+
+  # Background jobs yield the disk to interactive apps.
+  systemd.services.syncthing.serviceConfig = {
+    IOSchedulingClass = "idle";
+    Nice = 10;
+  };
+  systemd.services.github-runner-fujipod.serviceConfig = {
+    IOSchedulingClass = "idle";
+    Nice = 10;
+  };
+  systemd.services.systemd-tmpfiles-clean.serviceConfig = {
+    IOSchedulingClass = "idle";
+    Nice = 19;
+  };
+  # Playback must not stall, so mpd gets the lowest best-effort priority, not idle.
+  systemd.user.services.mpd.serviceConfig = {
+    IOSchedulingClass = "best-effort";
+    IOSchedulingPriority = 7;
+  };
+
+  # syncthing-init (declarative config merge) retries for ~4 min while syncthing
+  # restarts its API; as a oneshot that held up graphical.target for the whole time.
+  # Run it in the background instead.
+  systemd.services.syncthing-init.serviceConfig = {
+    Type = lib.mkForce "simple";
+    IOSchedulingClass = "idle";
+    Nice = 10;
+  };
+
+  # Firefox disk cache in RAM (94 GB): no random cache writes to the HDD.
+  programs.firefox.preferences."browser.cache.disk.parent_directory" = "/dev/shm/firefox-cache";
 
   networking.extraHosts = ''
     127.0.0.1 pc

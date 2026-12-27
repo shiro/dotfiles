@@ -56,7 +56,7 @@
     fsType = "btrfs";
     options = [
       "rw"
-      "relatime"
+      "noatime"
       "space_cache=v2"
       "subvol=/@root"
     ];
