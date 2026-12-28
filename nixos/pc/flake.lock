@@ -90,6 +90,21 @@
         "type": "github"
       }
     },
+    "firefox-sk": {
+      "inputs": {
+        "nixpkgs": "nixpkgs_3"
+      },
+      "locked": {
+        "lastModified": 1798463939,
+        "narHash": "sha256-GMyK5XE3dITu6SpD7bv1YV7lXucvc+mzXxN2obmqvt4=",
+        "type": "tarball",
+        "url": "https://github.com/shiro/firefox/releases/download/v164.0a1-92f071101d/flake.tar.gz"
+      },
+      "original": {
+        "type": "tarball",
+        "url": "https://github.com/shiro/firefox/releases/download/v164.0a1-92f071101d/flake.tar.gz"
+      }
+    },
     "flake-compat": {
       "flake": false,
       "locked": {
@@ -215,7 +230,7 @@
         "hyprutils": "hyprutils",
         "hyprwayland-scanner": "hyprwayland-scanner",
         "hyprwire": "hyprwire",
-        "nixpkgs": "nixpkgs_3",
+        "nixpkgs": "nixpkgs_4",
         "pre-commit-hooks": "pre-commit-hooks",
         "systems": "systems_2",
         "xdph": "xdph"
@@ -505,7 +520,7 @@
     },
     "hyprwhspr": {
       "inputs": {
-        "nixpkgs": "nixpkgs_4",
+        "nixpkgs": "nixpkgs_5",
         "nixpkgs-llama": "nixpkgs-llama"
       },
       "locked": {
@@ -553,7 +568,7 @@
     },
     "nixos-hardware": {
       "inputs": {
-        "nixpkgs": "nixpkgs_5"
+        "nixpkgs": "nixpkgs_6"
       },
       "locked": {
         "lastModified": 1797081500,
@@ -648,6 +663,22 @@
     },
     "nixpkgs_3": {
       "locked": {
+        "lastModified": 1798271609,
+        "narHash": "sha256-RyqXT19cGiIB62mtaHsO+FqelbvC+LbF0q211xQyCxY=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "08188e72276848880a783b2a36619fe3766f3173",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixos-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "nixpkgs_4": {
+      "locked": {
         "lastModified": 1797189117,
         "narHash": "sha256-vrZ57D6py3H5lm1PIVOoIsn2MKetRMkXCz/YKuyb19A=",
         "owner": "NixOS",
@@ -662,7 +693,7 @@
         "type": "github"
       }
     },
-    "nixpkgs_4": {
+    "nixpkgs_5": {
       "locked": {
         "lastModified": 1794756927,
         "narHash": "sha256-IfuPcOpwC+bYvBdtUhA9hHhY7xV7k9T5LeOTZFiJB4o=",
@@ -678,7 +709,7 @@
         "type": "github"
       }
     },
-    "nixpkgs_5": {
+    "nixpkgs_6": {
       "locked": {
         "lastModified": 1796541329,
         "narHash": "sha256-JrxHJS0a3/yfWFvNxtZHtzHxy4xkAbDoJtRHNwe8sEE=",
@@ -691,7 +722,7 @@
         "url": "https://channels.nixos.org/nixos-unstable/nixexprs.tar.xz"
       }
     },
-    "nixpkgs_6": {
+    "nixpkgs_7": {
       "locked": {
         "lastModified": 1797333387,
         "narHash": "sha256-9v7b6pvlx1WyNgmmyRbquy/NZUev21epOQBK3x6jFUM=",
@@ -707,7 +738,7 @@
         "type": "github"
       }
     },
-    "nixpkgs_7": {
+    "nixpkgs_8": {
       "locked": {
         "lastModified": 1710272261,
         "narHash": "sha256-g0bDwXFmTE7uGDOs9HcJsfLFhH7fOsASbAuOzDC+fhQ=",
@@ -723,7 +754,7 @@
         "type": "github"
       }
     },
-    "nixpkgs_8": {
+    "nixpkgs_9": {
       "locked": {
         "lastModified": 1777954456,
         "narHash": "sha256-hGdgeU2Nk87RAuZyYjyDjFL6LK7dAZN5RE9+hrDTkDU=",
@@ -766,11 +797,12 @@
         "cached-nix-shell": "cached-nix-shell",
         "catppuccin": "catppuccin",
         "figma-linux-next": "figma-linux-next",
+        "firefox-sk": "firefox-sk",
         "home-manager": "home-manager",
         "hyprland": "hyprland",
         "hyprwhspr": "hyprwhspr",
         "nixos-hardware": "nixos-hardware",
-        "nixpkgs": "nixpkgs_6",
+        "nixpkgs": "nixpkgs_7",
         "nixpkgs-rofi-blocks": "nixpkgs-rofi-blocks",
         "nixpkgs-xanmod": "nixpkgs-xanmod",
         "rose-pine-hyprcursor": "rose-pine-hyprcursor",
@@ -780,7 +812,7 @@
     "rose-pine-hyprcursor": {
       "inputs": {
         "hyprlang": "hyprlang_2",
-        "nixpkgs": "nixpkgs_7",
+        "nixpkgs": "nixpkgs_8",
         "utils": "utils"
       },
       "locked": {
@@ -799,7 +831,7 @@
     },
     "surge": {
       "inputs": {
-        "nixpkgs": "nixpkgs_8"
+        "nixpkgs": "nixpkgs_9"
       },
       "locked": {
         "lastModified": 1784602814,

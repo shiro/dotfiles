@@ -15,6 +15,7 @@ in
 {
   programs.firefox = {
     enable = true;
+    package = inputs.firefox-sk.packages.${pkgs.stdenv.hostPlatform.system}.default;
     preferences = {
       "browser.tabs.hoverPreview.enabled" = false;
       "browser.compactmode.show" = true;

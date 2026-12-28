@@ -13,6 +13,8 @@
     # surge.url = "github:SurgeDM/Surge";
     surge.url = "github:shiro/Surge";
     cached-nix-shell.url = "github:shiro/cached-nix-shell";
+    # Firefox with built-in Surfingkeys. Don't make it follow nixpkgs.
+    firefox-sk.url = "https://github.com/shiro/firefox/releases/download/v164.0a1-92f071101d/flake.tar.gz";
 
     figma-linux-next = {
       url = "github:arximus88/figma-linux-next";

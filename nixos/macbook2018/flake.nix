@@ -10,6 +10,8 @@
     rose-pine-hyprcursor.url = "github:ndom91/rose-pine-hyprcursor";
     nixos-hardware.url = "github:NixOS/nixos-hardware/master";
     cached-nix-shell.url = "github:shiro/cached-nix-shell";
+    # Firefox with built-in Surfingkeys. Don't make it follow nixpkgs.
+    firefox-sk.url = "https://github.com/shiro/firefox/releases/download/v164.0a1-92f071101d/flake.tar.gz";
 
     home-manager = {
       url = "github:nix-community/home-manager";
