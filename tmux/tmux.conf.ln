@@ -170,6 +170,13 @@ bind -T copy-mode-vi u send-keys -X search-backward "https?://" \; send-keys -X 
 # select following link in visual mode (opposite of u)
 bind -T copy-mode-vi U send-keys -X search-forward "https?://" \; send-keys -X search-forward " " \; send-keys -X cursor-left \; send-keys -X begin-selection \; send-keys -X search-backward "https?://" \; send-keys -X stop-selection
 
+# click at the cursor: leave copy mode and send the app an SGR mouse press + release
+bind -T copy-mode-vi c if-shell -F "#{&&:#{mouse_sgr_flag},#{e|>=:#{copy_cursor_y},#{scroll_position}}}" {
+  run-shell -C "send-keys -X cancel ; send-keys -l \"\\033[<0;#{e|+:#{copy_cursor_x},1};#{e|+:#{e|-:#{copy_cursor_y},#{scroll_position}},1}M\\033[<0;#{e|+:#{copy_cursor_x},1};#{e|+:#{e|-:#{copy_cursor_y},#{scroll_position}},1}m\""
+} {
+  display-message "Can't click here"
+}
+
 bind-key C-q confirm-before kill-server
 
 # }}}
