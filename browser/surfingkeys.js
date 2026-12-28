@@ -1,6 +1,7 @@
 const {
   aceVimMap,
   imap,
+  iunmap,
   mapkey,
   imapkey,
   getClickableElements,
@@ -20,9 +21,11 @@ const {
   RUNTIME,
 } = api;
 
-
 settings.scrollStepSize = 140;
 settings.newTabPosition = "last";
+
+// let ctrl+a select all in text fields (surfingkeys moves to the start of the line)
+iunmap("<Ctrl-a>");
 
 mapkey("p", "Open the clipboard's URL in the current tab", function () {
   Front.getContentFromClipboard(function (response) {
