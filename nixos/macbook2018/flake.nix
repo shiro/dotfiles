@@ -11,7 +11,7 @@
     nixos-hardware.url = "github:NixOS/nixos-hardware/master";
     cached-nix-shell.url = "github:shiro/cached-nix-shell";
     # Firefox with built-in Surfingkeys. Don't make it follow nixpkgs.
-    firefox-sk.url = "https://github.com/shiro/firefox/releases/download/v164.0a1-92f071101d/flake.tar.gz";
+    firefox-sk.url = "https://github.com/shiro/firefox/releases/download/v164.0a1-cc9087d0ca/flake.tar.gz";
 
     home-manager = {
       url = "github:nix-community/home-manager";

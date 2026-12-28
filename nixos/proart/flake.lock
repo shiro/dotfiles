@@ -95,14 +95,14 @@
         "nixpkgs": "nixpkgs_3"
       },
       "locked": {
-        "lastModified": 1798463939,
-        "narHash": "sha256-GMyK5XE3dITu6SpD7bv1YV7lXucvc+mzXxN2obmqvt4=",
+        "lastModified": 1798471407,
+        "narHash": "sha256-lJPDymKfezHdP0gggFr5oXj8N+sdZUBMtqgeP6yFr44=",
         "type": "tarball",
-        "url": "https://github.com/shiro/firefox/releases/download/v164.0a1-92f071101d/flake.tar.gz"
+        "url": "https://github.com/shiro/firefox/releases/download/v164.0a1-cc9087d0ca/flake.tar.gz"
       },
       "original": {
         "type": "tarball",
-        "url": "https://github.com/shiro/firefox/releases/download/v164.0a1-92f071101d/flake.tar.gz"
+        "url": "https://github.com/shiro/firefox/releases/download/v164.0a1-cc9087d0ca/flake.tar.gz"
       }
     },
     "flake-compat": {
