@@ -29,7 +29,13 @@
     "model.cycle_favorite": "ctrl+e",
     "session.list": "ctrl+s",
     "mcp.list": "ctrl+r",
-    "session.rename": "none"
+    "session.rename": "none",
+    "session.half.page.down": "ctrl+d,ctrl+alt+d",
+    "session.half.page.up": "ctrl+u,ctrl+alt+u",
+    "composer.subagent.interrupt": "ctrl+k",
+    "app.exit": "ctrl+c,<leader>q",
+    "input.delete": "delete,shift+delete",
+    "input.delete.to.line.start": "none"
   },
   "tabs": {
     "mode": "off"
