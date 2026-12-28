@@ -5,6 +5,7 @@
   },
   "plugins": [
     "./vendor/claude-quota",
+    "./local/transcript-editor",
     "opencode-snippets"
   ],
   "diffs": {
