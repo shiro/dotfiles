@@ -34,7 +34,7 @@ mapkey("p", "Open the clipboard's URL in the current tab", function () {
 });
 
 // quit and save in embedded editor
-aceVimMap("<Esc>", ":wq", "normal");
+aceVimMap("<Esc>", ":wq<CR>", "normal");
 
 // open links from insert mode
 api.imapkey('<Ctrl-y>', 'Open a link', function() {
