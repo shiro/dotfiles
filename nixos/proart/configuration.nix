@@ -80,14 +80,11 @@ in
     batteryDriver = "/run/opengl-driver/share/vulkan/icd.d/radeon_icd.x86_64.json";
   };
 
-  # Hyprland renders on the Radeon 890M only, so the dGPU can suspend; apps use it via
-  # nvidia-offload. HDMI and one DP output are wired to the dGPU, so they need
-  # `enable-external-monitors` (lasts until reboot).
+  # Hyprland renders on the Radeon 890M (listed first); the RTX 5070 is listed only for
+  # the HDMI and DP outputs wired to it, apps render on it via nvidia-offload
   services.udev.extraRules = ''
     SUBSYSTEM=="drm", KERNEL=="card*", ENV{ID_PATH}=="pci-0000:65:00.0", SYMLINK+="dri/amd-igpu"
     SUBSYSTEM=="drm", KERNEL=="card*", ENV{ID_PATH}=="pci-0000:64:00.0", SYMLINK+="dri/nvidia-dgpu"
-    # the dGPU's HDMI audio function defaults to always-on, which keeps the whole card awake
-    ACTION=="add|bind", SUBSYSTEM=="pci", ATTR{vendor}=="0x10de", ATTR{class}=="0x040300", ATTR{power/control}="auto"
   '';
 
   services.greetd.settings =
@@ -95,9 +92,7 @@ in
       session = pkgs.writeShellScript "hyprland-session" ''
         if [ -e /dev/dri/amd-igpu ]; then
           export AQ_DRM_DEVICES=/dev/dri/amd-igpu
-          flag="$HOME/.local/state/external-monitors"
-          if [ -e /dev/dri/nvidia-dgpu ] && [ -r "$flag" ] &&
-            [ "$(< "$flag")" = "$(< /proc/sys/kernel/random/boot_id)" ]; then
+          if [ -e /dev/dri/nvidia-dgpu ]; then
             AQ_DRM_DEVICES+=:/dev/dri/nvidia-dgpu
           fi
         fi
@@ -109,17 +104,8 @@ in
       default_session.command = lib.mkForce "${session}";
     };
 
-  home-manager.users.${username}.home.file."bin/enable-external-monitors" = {
-    executable = true;
-    text = ''
-      #!/usr/bin/env bash
-      # use the dGPU outputs in Hyprland sessions started from now until reboot
-      set -e
-      mkdir -p "$HOME/.local/state"
-      cat /proc/sys/kernel/random/boot_id > "$HOME/.local/state/external-monitors"
-      echo "External monitors enabled until reboot. Log out and back in to apply."
-    '';
-  };
+  # TLP keeps the dGPU's HDMI audio function always-on on AC, which keeps the whole card awake
+  services.tlp.settings.RUNTIME_PM_ENABLE = "64:00.1";
 
   # nvidia stuff
   services.xserver.videoDrivers = [ "nvidia" ];
