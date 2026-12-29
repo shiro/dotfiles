@@ -90,6 +90,8 @@ map("yf", "ya");
 map("`", "'");
 // focus overflowable element
 map("o", ";fs");
+map("sf", "ss");
+map("ss", "o");
 
 // scroll like in vim. Builds of Firefox with nativeCommand also scroll where the
 // add-on can't (about: pages, PDFs), those with dmap also in DevTools, by the same
