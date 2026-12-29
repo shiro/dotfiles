@@ -43,18 +43,12 @@ api.imapkey('<Ctrl-y>', 'Open a link', function() {
 
 
 map("B", "b");
-mapkey("b", "Open a Bookmark in current tab", function () {
-  Front.openOmnibar({ type: "Bookmarks", tabbed: false });
-});
-
-// [HACKS] that might not be necessary sometime
-mapkey("cf", "#1Open multiple links in a new tab", function () {
-  Hints.create("", Hints.dispatchMouseClick, {
-    tabbed: true,
-    active: false,
-    multipleHits: true,
-  });
-});
+mapkey(
+  "b",
+  "Open a Bookmark in current tab",
+  api.nativeCommand?.("searchBookmarks") ??
+    (() => Front.openOmnibar({ type: "Bookmarks", tabbed: false }))
+);
 
 // open stuff in new tab
 function getImageElements() {
@@ -96,6 +90,23 @@ map("yf", "ya");
 map("`", "'");
 // focus overflowable element
 map("o", ";fs");
+
+// scroll like in vim. Builds of Firefox with nativeCommand also scroll where the
+// add-on can't (about: pages, PDFs), those with dmap also in DevTools, by the same
+// distances as in config/nvim/lua/scroll.lua
+[
+  ["<Ctrl-e>", "Scroll down", "scrollDown", "down", "3<Ctrl-e>3j"],
+  ["<Ctrl-y>", "Scroll up", "scrollUp", "up", "3<Ctrl-y>3k"],
+  ["<Ctrl-d>", "Scroll half page down", "scrollHalfPageDown", "pageDown", "18j"],
+  ["<Ctrl-u>", "Scroll half page up", "scrollHalfPageUp", "pageUp", "18k"],
+].forEach(([key, annotation, command, direction, devtoolsKeys]) => {
+  mapkey(
+    key,
+    `#2${annotation}`,
+    api.nativeCommand?.(command) ?? (() => api.Normal.scroll(direction))
+  );
+  api.dmap?.(key, devtoolsKeys);
+});
 
 unmap(".");
 unmap("gr");
