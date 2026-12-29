@@ -63,12 +63,11 @@ local import_query = [[
 ((import_statement) @node) 
 ]]
 
-local ident_query = [[
-([
-  ((identifier) @match)
-  ((type_identifier) @match)
-])
-]]
+local function identQuery(lang)
+  -- the javascript grammar has no type_identifier node, querying it is an error
+  if lang == "javascript" then return "(identifier) @match" end
+  return "[(identifier) (type_identifier)] @match"
+end
 
 function GetClipboard() return vim.fn.getreg("+") end
 
@@ -81,7 +80,7 @@ function GetIdentsInSelection(buf, sel)
   local root = language_tree:trees()[1]:root()
   if not root then return {} end
 
-  local query = vim.treesitter.query.parse(language_tree:lang(), ident_query)
+  local query = vim.treesitter.query.parse(language_tree:lang(), identQuery(language_tree:lang()))
   if query == nil then return {} end
 
   for _, node in query:iter_captures(root, buf) do
