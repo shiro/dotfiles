@@ -88,10 +88,17 @@ map("gt", "R");
 map("gT", "E");
 map("yf", "ya");
 map("`", "'");
-// focus overflowable element
-map("o", ";fs");
-map("sf", "ss");
-map("ss", "o");
+// swap two keys. map() copies the action of the old key at the time it runs, so
+// a plain map(a, b) then map(b, a) gives both keys the same action; go through a spare key
+function swapKeys(a, b) {
+  const spare = "<Ctrl-Alt-x>";
+  map(spare, a);
+  map(a, b);
+  map(b, spare);
+  unmap(spare);
+}
+swapKeys("sf", "ss");
+swapKeys(";sf", ";ss");
 
 // scroll like in vim. Builds of Firefox with nativeCommand also scroll where the
 // add-on can't (about: pages, PDFs), those with dmap also in DevTools, by the same
@@ -117,7 +124,6 @@ unmap("sd");
 unmap("sb");
 unmap("ga");
 unmap("sw");
-unmap("ss");
 unmap("S");
 unmap(";dh");
 //unmap("t");
