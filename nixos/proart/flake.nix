@@ -14,7 +14,7 @@
     surge.url = "github:shiro/Surge";
     cached-nix-shell.url = "github:shiro/cached-nix-shell";
     # Firefox with built-in Surfingkeys. Don't make it follow nixpkgs.
-    firefox-sk.url = "https://github.com/shiro/firefox/releases/download/v164.0a1-cc9087d0ca/flake.tar.gz";
+    firefox-sk.url = "https://github.com/shiro/firefox/releases/download/v164.0a1-04bd393c14/flake.tar.gz";
 
     figma-linux-next = {
       url = "github:arximus88/figma-linux-next";
