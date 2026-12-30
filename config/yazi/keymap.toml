@@ -37,7 +37,8 @@ prepend_keymap = [
   { on = ["p", "L"], run = "link --relative", desc = "Symlink the relative path of yanked files" },
 
   { on = ["S"], run = "shell --block 'zsh'", desc = "Open zsh" },
-  { on = "l", run = "plugin smart-enter", desc = "Enter the child directory, or open the file" },
+  { on = "l", run = "plugin filechooser enter", desc = "Enter the child directory, or open the file" },
+  { on = "<Enter>", run = "plugin filechooser confirm", desc = "Open selected files (or confirm the file dialog)" },
   { on = ["e", "l"], run = "open --interactive", desc = "Open selected files" },
   { on = ["e", "e"], run = "shell --block -- vim %s", desc = "Edit" },
   { on = ["e", "x"], run = "shell --block -- zsh -i -c 'extract \"%h\"'", desc = "Extract archive" },

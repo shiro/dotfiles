@@ -150,6 +150,17 @@ hl.window_rule({
   center = true,
 })
 
+-- open/save dialogs (yazi, see nixos/shared/file-chooser.nix)
+hl.window_rule({
+  name = "yazi-filechooser",
+  match = {
+    class = "yazi-filechooser",
+  },
+  float = true,
+  size = "monitor_w*0.5 monitor_h*0.75",
+  center = true,
+})
+
 -- android emulator screen of `pnpm android:dev` (scrcpy, SDL_APP_ID set by the dev script)
 hl.window_rule({
   name = "android-dev-emulator",

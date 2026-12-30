@@ -10,6 +10,8 @@ let
   hyprland_cmd = "${hyprland_pkg}/bin/start-hyprland > /dev/null";
 in
 {
+  imports = [ ./file-chooser.nix ];
+
   hardware.graphics = {
     enable = true;
     enable32Bit = true;

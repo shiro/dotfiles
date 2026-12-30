@@ -17,6 +17,7 @@ require("bookmarks"):setup({
 })
 
 require("no-status"):setup()
+require("filechooser"):setup()
 -- require("git"):setup()
 
 require("searchjump"):setup({
