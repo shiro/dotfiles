@@ -2,35 +2,34 @@ local M = {
   {
     "folke/flash.nvim",
     event = "VeryLazy",
-    config = function()
-      local flash = require("flash")
+    -- also used by tmux/flash-jump/picker.lua
+    opts = {
+      search = {
+        mode = function(input)
+          input = input:gsub("\\", "\\\\")
 
-      ---@diagnostic disable: missing-fields
-      flash.setup({
-        search = {
-          mode = function(input)
-            input = input:gsub("\\", "\\\\")
+          local sep = "\\[^\\ ]\\{-}"
+          -- local sep = "\\.\\{-}"
 
-            local sep = "\\[^\\ ]\\{-}"
-            -- local sep = "\\.\\{-}"
+          local pattern = input:gsub(" ", sep)
 
-            local pattern = input:gsub(" ", sep)
+          local ignore_case_flag = "\\c"
+          local magick_matching_flag = "\\V"
 
-            local ignore_case_flag = "\\c"
-            local magick_matching_flag = "\\V"
-
-            local ret = magick_matching_flag .. ignore_case_flag .. pattern
-            return ret
-          end,
+          local ret = magick_matching_flag .. ignore_case_flag .. pattern
+          return ret
+        end,
+      },
+      label = { uppercase = false },
+      modes = {
+        char = {
+          highlight = { backdrop = false },
+          multi_line = false,
         },
-        label = { uppercase = false },
-        modes = {
-          char = {
-            highlight = { backdrop = false },
-            multi_line = false,
-          },
-        },
-      })
+      },
+    },
+    config = function(_, opts)
+      require("flash").setup(opts)
 
       local remote_action = function(action, opts)
         opts = opts or {}
