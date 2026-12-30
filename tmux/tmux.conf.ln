@@ -164,6 +164,9 @@ bind -n M-/ command-prompt -I "" "rename-window '%%'" # rename window
 
 bind -n M-b copy-mode
 
+# copy mode, starting with a vim-like backward search
+bind -n M-d copy-mode \; command-prompt -P -T search -p "?" { send-keys -X search-backward -- "%%" }
+
 # select next link in visual mode
 bind -T copy-mode-vi u send-keys -X search-backward "https?://" \; send-keys -X search-forward " " \; send-keys -X cursor-left \; send-keys -X begin-selection \; send-keys -X search-backward "https?://" \; send-keys -X stop-selection
 
