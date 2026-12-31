@@ -4,6 +4,7 @@ use std::os::unix::fs::symlink;
 use std::path::Path;
 
 mod folder_structure;
+mod mappings;
 use scripts::*;
 
 fn main() -> Result<()> {
@@ -19,6 +20,11 @@ fn main() -> Result<()> {
     create_dir_all(format!("{}/.local/share/misc", home))?;
 
     folder_structure::main()?;
+
+    // the rest doesn't need them, so go on without a network
+    if let Err(e) = mappings::main() {
+        eprintln!("failed to clone the mappings: {e}");
+    }
 
     // link scripts
     let cwd = std::env::current_dir()?;
