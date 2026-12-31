@@ -10,10 +10,11 @@ let
   cfg = config.services.map2;
   hyprland_pkg = inputs.hyprland.packages.${pkgs.stdenv.hostPlatform.system}.hyprland;
   map2_wheel = pkgs.python313.pkgs.buildPythonPackage {
-    version = cfg.wheelVersion;
+    inherit (cfg) version;
     pname = "map2";
     format = "wheel";
-    src = cfg.wheel;
+    # no hash, so that changing the version is enough to upgrade (needs --impure)
+    src = builtins.fetchurl "https://github.com/shiro/map2/releases/download/${cfg.version}/map2-${cfg.version}-cp310-abi3-manylinux_2_34_${pkgs.stdenv.hostPlatform.parsed.cpu.name}.whl";
   };
 
   # CFFI wrapper (module `hidapi`) used by pydualsense; dlopens libhidapi at runtime
@@ -45,16 +46,11 @@ in
   options.services.map2 = {
     enable = lib.mkEnableOption "map2 service";
 
-    wheel = lib.mkOption {
-      type = lib.types.path;
-      default = ./map2-2.1.1-cp313-cp313-manylinux_2_39_x86_64.whl;
-      description = "map2 wheel to install";
-    };
-
-    wheelVersion = lib.mkOption {
+    # change this to upgrade, see https://github.com/shiro/map2/releases
+    version = lib.mkOption {
       type = lib.types.str;
-      default = "2.1.1";
-      description = "Version of the map2 wheel";
+      default = "3.0.0";
+      description = "map2 release to install";
     };
 
     mappingScript = lib.mkOption {

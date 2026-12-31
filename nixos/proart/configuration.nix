@@ -43,8 +43,6 @@ in
 
   services.map2 = {
     enable = true;
-    wheel = ./map2-3.0.0-cp310-abi3-manylinux_2_34_x86_64.whl;
-    wheelVersion = "3.0.0";
     mappingScript = "/home/${username}/project/mappings/main/proart.py";
   };
 
