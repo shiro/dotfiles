@@ -107,6 +107,12 @@ in
   # TLP keeps the dGPU's HDMI audio function always-on on AC, which keeps the whole card awake
   services.tlp.settings.RUNTIME_PM_ENABLE = "64:00.1";
 
+  # keep running with the lid closed, also on battery (shared/laptop.nix only covers AC)
+  services.logind.settings.Login = {
+    HandleLidSwitch = "ignore";
+    HandleLidSwitchDocked = "ignore";
+  };
+
   # nvidia stuff
   services.xserver.videoDrivers = [ "nvidia" ];
   hardware.nvidia = {
