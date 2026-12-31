@@ -8,6 +8,7 @@
 # session of the same size. Once the labels can be drawn that pane is swapped
 # with the real one, and swapped back after a jump, with the copy mode cursor
 # already on the match. Swapping finished panes avoids any flicker.
+# Cancelling the jump leaves copy mode altogether.
 #
 # Falls back to plain copy mode when nvim or its plugins aren't usable.
 
@@ -62,8 +63,8 @@ tmux swap-pane -Z -s "$picker" -t "$pane"
 tmux wait-for "$session-done"
 
 # place the cursor while the real pane is still hidden
-tmux copy-mode -t "$pane"
 if [ -s "$tmp/match" ]; then
+	tmux copy-mode -t "$pane"
 	read -r first row col <"$tmp/match"
 	tmux send -t "$pane" -X top-line
 	# coming from blank lines, cursor-down restores the column the cursor had
@@ -74,6 +75,11 @@ if [ -s "$tmp/match" ]; then
 	fi
 	[ "$row" -gt "$first" ] && tmux send -t "$pane" -N "$((row - first))" -X cursor-down
 	[ "$col" -gt 0 ] && tmux send -t "$pane" -N "$col" -X cursor-right
+elif [ -e "$tmp/failed" ]; then
+	tmux copy-mode -t "$pane"
+elif [ "$(tmux display -p -t "$pane" '#{pane_in_mode}')" != 0 ]; then
+	# cancelled: leave copy mode too, if the jump was started from there
+	tmux send -t "$pane" -X cancel
 fi
 
 tmux swap-pane -Z -s "$pane" -t "$picker"
