@@ -33,34 +33,14 @@
   };
 
   outputs =
-    {
-      self,
-      nixpkgs,
-      nixpkgs-rofi-blocks,
-      nixos-hardware,
-      ...
-    }@inputs:
-    let
-      overlay-rofi-blocks = final: prev: {
-        rofi-blocks = nixpkgs-rofi-blocks.legacyPackages.${prev.stdenv.hostPlatform.system};
-      };
-    in
+    { nixpkgs, ... }@inputs:
     {
       nixosConfigurations.default = nixpkgs.lib.nixosSystem {
         specialArgs = { inherit inputs; };
         modules = [
-          nixos-hardware.nixosModules.apple-t2
-          (
-            { ... }:
-            {
-              nixpkgs.overlays = [ overlay-rofi-blocks ];
-            }
-          )
           ./configuration.nix
-          inputs.catppuccin.nixosModules.catppuccin
-          inputs.home-manager.nixosModules.default
+          inputs.nixos-hardware.nixosModules.apple-t2
         ];
       };
-
     };
 }

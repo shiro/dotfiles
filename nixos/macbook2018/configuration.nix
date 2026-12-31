@@ -15,7 +15,6 @@ in
 
   imports = [
     /etc/nixos/hardware-configuration.nix
-    inputs.home-manager.nixosModules.default
     "${shared}/general.nix"
 
     "${shared}/ime.nix"

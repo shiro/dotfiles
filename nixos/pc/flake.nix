@@ -42,62 +42,14 @@
   };
 
   outputs =
-    {
-      self,
-      nixpkgs,
-      nixpkgs-rofi-blocks,
-      nixos-hardware,
-      nixpkgs-xanmod,
-      ...
-    }@inputs:
-    let
-      overlay-rofi-blocks = final: prev: {
-        rofi-blocks = nixpkgs-rofi-blocks.legacyPackages.${prev.stdenv.hostPlatform.system};
-      };
-      # upstream fails some tests, remove when working again
-      overlay-openldap = final: prev: {
-        openldap = prev.openldap.overrideAttrs {
-          doCheck = false;
-        };
-      };
-      overlay-xanmod = final: prev: {
-        linuxKernel = prev.linuxKernel // {
-          packages = prev.linuxKernel.packages // {
-            linux_xanmod_stable =
-              nixpkgs-xanmod.legacyPackages.${prev.stdenv.hostPlatform.system}.linuxKernel.packages.linux_xanmod_stable;
-          };
-        };
-        # Also provide the latest version if needed
-        linuxPackages_xanmod_latest =
-          nixpkgs-xanmod.legacyPackages.${prev.stdenv.hostPlatform.system}.linuxPackages_xanmod_latest
-            or nixpkgs-xanmod.legacyPackages.${prev.stdenv.hostPlatform.system}.linuxKernel.packages.linux_xanmod_latest
-              or nixpkgs-xanmod.legacyPackages.${prev.stdenv.hostPlatform.system}.linuxPackages_xanmod
-                or prev.linuxPackages_latest;
-        # Pin ZFS to the same kernel commit to ensure compatibility
-        zfs = nixpkgs-xanmod.legacyPackages.${prev.stdenv.hostPlatform.system}.zfs;
-        zfs_unstable = nixpkgs-xanmod.legacyPackages.${prev.stdenv.hostPlatform.system}.zfs_unstable;
-      };
-    in
+    { nixpkgs, ... }@inputs:
     {
       nixosConfigurations.default = nixpkgs.lib.nixosSystem {
         specialArgs = { inherit inputs; };
         modules = [
-          (
-            { ... }:
-            {
-              nixpkgs.overlays = [
-                overlay-rofi-blocks
-                overlay-openldap
-                overlay-xanmod
-              ];
-            }
-          )
           ./configuration.nix
           inputs.figma-linux-next.nixosModules.default
-          inputs.catppuccin.nixosModules.catppuccin
-          inputs.home-manager.nixosModules.default
         ];
       };
-
     };
 }

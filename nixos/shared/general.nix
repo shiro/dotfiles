@@ -6,8 +6,11 @@
   ...
 }:
 {
-  # hyprwhspr speech-to-text (see hyprwhspr.nix; `custom.hyprwhspr.backend` selects cpu/GPU)
-  imports = [ ./hyprwhspr.nix ];
+  imports = [
+    inputs.home-manager.nixosModules.default
+    # hyprwhspr speech-to-text (see hyprwhspr.nix; `custom.hyprwhspr.backend` selects cpu/GPU)
+    ./hyprwhspr.nix
+  ];
 
   # Backup the entire config directory
   environment.etc."nixos-config".source = ./..;

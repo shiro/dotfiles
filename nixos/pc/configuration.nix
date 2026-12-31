@@ -29,9 +29,9 @@ in
     "${shared}/music.nix"
     "${shared}/ui-apps.nix"
     "${shared}/wayland-hyprland.nix"
+    "${shared}/openldap.nix"
+    "${shared}/xanmod.nix"
   ];
-
-  boot.kernelPackages = pkgs.linuxKernel.packages.linux_xanmod_stable;
 
   # dictation on the GPU (whisper.cpp + Vulkan); other hosts default to CPU
   custom.hyprwhspr.backend = "whisper-vulkan";

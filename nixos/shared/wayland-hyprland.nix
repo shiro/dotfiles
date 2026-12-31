@@ -10,7 +10,10 @@ let
   hyprland_cmd = "${hyprland_pkg}/bin/start-hyprland > /dev/null";
 in
 {
-  imports = [ ./file-chooser.nix ];
+  imports = [
+    ./file-chooser.nix
+    inputs.catppuccin.nixosModules.catppuccin
+  ];
 
   hardware.graphics = {
     enable = true;

@@ -24,9 +24,18 @@ in
     "${shared}/music.nix"
     "${shared}/ui-apps.nix"
     "${shared}/wayland-hyprland.nix"
+    "${shared}/openldap.nix"
+    "${shared}/xanmod.nix"
 
     "${shared}/gaming.nix"
     "${shared}/discord.nix"
+  ];
+
+  # unar pulls in gnustep-base, which fails to compile on current nixpkgs; stub it out until fixed upstream
+  nixpkgs.overlays = [
+    (final: prev: {
+      unar = prev.runCommand "unar-stub" { } "mkdir -p $out/bin";
+    })
   ];
 
   hardware.bluetooth.enable = true;
@@ -39,7 +48,6 @@ in
     mappingScript = "/home/${username}/project/mappings/main/proart.py";
   };
 
-  boot.kernelPackages = pkgs.linuxKernel.packages.linux_xanmod_stable;
   # cap the ZFS ARC (default is ~all RAM, which OOM-killed the system under heavy writes)
   boot.extraModprobeConfig = "options zfs zfs_arc_max=17179869184";
   networking.hostId = "4199706c";

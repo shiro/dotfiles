@@ -13,6 +13,8 @@ let
   rofi_package = pkgs.rofi.override { plugins = [ rofi_plugin_blocks ]; };
 in
 {
+  imports = [ ./rofi-blocks.nix ];
+
   programs.firefox = {
     enable = true;
     package = inputs.firefox-sk.packages.${pkgs.stdenv.hostPlatform.system}.default;
