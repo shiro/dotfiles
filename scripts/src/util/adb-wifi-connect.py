@@ -1,5 +1,8 @@
 #! /usr/bin/env nix-shell
-#! nix-shell -i python3 -p "python3.withPackages(p: [p.qrcode])"
+#! nix-shell --pure -i python3 -p "python3.withPackages(p: [p.qrcode])" android-tools iproute2
+# --pure is required: otherwise, when started from another nix-shell, that
+# shell's exported shellHook runs here too and can put e.g. a venv's python
+# first in PATH.
 """
 adb-wifi-connect [PAIRING_CODE]
 
@@ -18,6 +21,7 @@ host route via the LAN interface is added with sudo.
 import ipaddress
 import random
 import select
+import shutil
 import socket
 import string
 import struct
@@ -33,6 +37,8 @@ MDNS = ("224.0.0.251", 5353)
 SKIP_IFACES = ("lo", "docker", "br-", "veth", "virbr", "vnet", "tun", "tap", "wg")
 BROWSE_SECS = 3
 PAIR_TIMEOUT = 180
+# sudo is setuid, so it has to come from the system rather than from nixpkgs.
+SUDO = shutil.which("sudo", path="/run/wrappers/bin:/usr/bin:/bin")
 
 
 def log(msg):
@@ -236,7 +242,10 @@ def ensure_route(ip, ifname):
     if dev == ifname:
         return
     log(f"{ip} is routed via {dev}, adding host route via {ifname}")
-    out = run("sudo", "-n", "ip", "route", "replace", f"{ip}/32", "dev", ifname)
+    if not SUDO:
+        log("sudo not found, can't add the route")
+        return
+    out = run(SUDO, "-n", "ip", "route", "replace", f"{ip}/32", "dev", ifname)
     if out:
         log(out)
 
