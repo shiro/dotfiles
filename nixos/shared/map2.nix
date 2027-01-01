@@ -49,7 +49,7 @@ in
     # change this to upgrade, see https://github.com/shiro/map2/releases
     version = lib.mkOption {
       type = lib.types.str;
-      default = "3.0.0";
+      default = "3.0.1";
       description = "map2 release to install";
     };
 
