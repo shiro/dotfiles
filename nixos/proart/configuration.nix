@@ -15,6 +15,7 @@ in
 
   imports = [
     ./hardware-configuration.nix
+    ./touchpad-palm
     "${shared}/general.nix"
     "${shared}/user.nix"
 
